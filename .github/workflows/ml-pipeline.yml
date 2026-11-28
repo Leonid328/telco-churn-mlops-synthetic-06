@@ -1,23 +1,3 @@
-# .github/workflows/ml-pipeline.yml
-#
-# Full CI/CD Pipeline for Telco Churn MLOps
-# Matches the pipeline diagram on slide 5 of Module 6.
-#
-# Stages:
-#   lint-and-test   → quality gate (flake8, mypy, pytest, pandera)
-#   build-and-push  → multi-stage Docker build, push to GHCR
-#   deploy-staging  → docker run on staging VM, smoke test
-#   integration-tests → API contract, model behaviour, latency SLA
-#   deploy-prod     → manual approval required, docker run on prod VM
-#
-# Secrets required (Settings → Secrets → Actions):
-#   GHCR_TOKEN             GitHub PAT with write:packages scope
-#   STAGING_HOST           staging server hostname or IP
-#   STAGING_SSH_KEY        private SSH key for staging server
-#   PROD_HOST / PROD_SSH_KEY  (optional — only if you switch back to SSH deploy)
-#   MLFLOW_TRACKING_URI    MLflow server URL
-#   DISCORD_WEBHOOK        Discord channel webhook URL
-
 name: Telco Churn ML Pipeline
 
 on:
@@ -26,8 +6,8 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: "0 3 * * *"     # daily model quality check (slide 7: schedule trigger)
-  workflow_dispatch:          # manual trigger — emergency deploy or rollback
+    - cron: "0 3 * * *"
+  workflow_dispatch:
 
 env:
   REGISTRY:  ghcr.io
@@ -35,7 +15,6 @@ env:
   MLFLOW_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
   PYTHON_VERSION: "3.11"
 
-# ── JOB 1: Lint & Test ───────────────────────────────────────────────────────
 jobs:
   lint-and-test:
     name: "Lint & Test (quality gate)"
@@ -48,12 +27,11 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: "pip"                          # slide 24: pip caching saves 4 min
+          cache: "pip"
 
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
 
-      # ── Code style ──────────────────────────────────────────────────────────
       - name: flake8 — code style
         run: flake8 src/ tests/ --max-line-length 100 --extend-ignore=E203
 
@@ -63,11 +41,9 @@ jobs:
       - name: mypy — type checking
         run: mypy src/ --ignore-missing-imports
 
-      # ── Schema validation FIRST (slide 27: Pandera runs before training) ────
       - name: pandera — data schema validation
         run: pytest tests/unit/test_schema.py -v --tb=short
 
-      # ── Unit tests (no model training) ──────────────────────────────────────
       - name: pytest — unit tests (features + utilities)
         run: |
           pytest tests/unit/test_features.py \
@@ -75,7 +51,6 @@ jobs:
             --cov=src/features \
             --cov-report=xml:coverage-features.xml
 
-      # ── Model quality gate (slide 11: pytest model, 2-5 min) ────────────────
       - name: pytest — model quality gate
         run: |
           pytest tests/unit/test_model.py \
@@ -93,14 +68,11 @@ jobs:
           files: coverage-features.xml,coverage-models.xml
           fail_ci_if_error: false
 
-  # ── JOB 2: Build & Push Docker ───────────────────────────────────────────────
   build-and-push:
     name: "Build & Push Docker image"
-    needs: lint-and-test          # slide 8: fail fast — only build if tests pass
+    needs: lint-and-test
     runs-on: ubuntu-latest
-    # Only build on pushes, not on PRs (saves build minutes)
     if: github.event_name != 'pull_request'
-    # Grant GITHUB_TOKEN permission to push packages to GHCR
     permissions:
       contents: read
       packages: write
@@ -117,10 +89,8 @@ jobs:
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
-          # GITHUB_TOKEN is always available — no manual PAT needed for GHCR
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Docker metadata generates tags automatically (slide 14)
       - name: Extract Docker metadata
         id: meta
         uses: docker/metadata-action@v6
@@ -131,7 +101,6 @@ jobs:
             type=ref,event=branch
             type=semver,pattern={{version}}
 
-      # BuildKit with layer caching (slide 24: saves 7-10 min)
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -145,8 +114,6 @@ jobs:
           cache-from: type=gha
           cache-to:   type=gha,mode=max
 
-  # ── JOB 3+4: Run API on GitHub runner + Integration Tests ─────────────────
-  # No external staging server required — Docker runs on ubuntu-latest.
   integration-tests:
     name: "Integration Tests (L1-L3)"
     needs: build-and-push
@@ -179,7 +146,6 @@ jobs:
             -e MODEL_URI="${{ secrets.MLFLOW_TRACKING_URI }}" \
             -e MLFLOW_TRACKING_URI="${{ secrets.MLFLOW_TRACKING_URI }}" \
             "$IMAGE_TAG"
-          # Wait for health (cold start can take a bit with uvicorn workers)
           for i in $(seq 1 45); do
             if curl -sf http://127.0.0.1:8000/health; then
               echo "API is healthy"
@@ -187,7 +153,6 @@ jobs:
               exit 0
             fi
             echo "waiting... ($i)"
-            # show logs early if container already exited
             if [ "$(docker inspect -f '{{.State.Running}}' churn-api 2>/dev/null || echo false)" != "true" ]; then
               echo "Container is not running"
               docker ps -a | head -20 || true
@@ -233,10 +198,6 @@ jobs:
         if: always()
         run: docker rm -f churn-api 2>/dev/null || true
 
-
-  # ── JOB 5: Deploy to Production (verify on GitHub runner) ────────────────
- # No external PROD_HOST required: pull image, start, health-check, stop.
-  # When you have a real prod server, swap this for SSH deploy again.
   deploy-production:
     name: "Deploy to Production (verify on runner)"
     needs: integration-tests
@@ -285,7 +246,6 @@ jobs:
           docker rm -f churn-api-prod || true
           exit 1
 
-
       - name: Post deployment Discord notification
         if: always()
         env:
@@ -304,4 +264,3 @@ jobs:
             -d "{\"content\": \"$MSG\\nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
             "$DISCORD_WEBHOOK"
           echo "Discord notification sent"
-

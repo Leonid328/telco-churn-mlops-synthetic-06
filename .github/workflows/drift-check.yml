@@ -1,22 +1,9 @@
-# .github/workflows/drift-check.yml
-#
-# Scheduled data drift detection — runs daily at 03:00 UTC.
-# Corresponds to Prompt 6 on slide 28.
-#
-# This workflow has NO code-push trigger because drift happens in production
-# data without any code change.  Use workflow_dispatch to test manually first.
-#
-# Secrets required:
-#   AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY   (for S3 prediction logs)
-#   MLFLOW_TRACKING_URI
-#   SLACK_WEBHOOK
-
 name: Daily Drift Detection
 
 on:
   schedule:
-    - cron: "0 3 * * *"     # 03:00 UTC daily
-  workflow_dispatch:          # manual trigger for testing
+    - cron: "0 3 * * *"
+  workflow_dispatch:
 
 env:
   PYTHON_VERSION: "3.11"
@@ -46,9 +33,9 @@ jobs:
           MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
           AWS_ACCESS_KEY_ID:     ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          DRIFT_THRESHOLD:       "0.30"   # fraction of features allowed to drift
+          DRIFT_THRESHOLD:       "0.30"
           PSI_THRESHOLD:         "0.10"
-        continue-on-error: true    # capture result before notifying Slack
+        continue-on-error: true
 
       - name: Upload Evidently drift report
         uses: actions/upload-artifact@v4
