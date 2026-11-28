@@ -21,8 +21,7 @@ Pipeline job `Post deployment Discord notification` reads `secrets.DISCORD_WEBHO
 | B missing import | https://github.com/Leonid328/telco-churn-mlops-synthetic-06/actions/runs/46007088483 | remove `import nonexistent_lib` |
 | C tenure str | https://github.com/Leonid328/telco-churn-mlops-synthetic-06/actions/runs/46007329213 | restore `tenure` as int |
 
-Screenshots: `docs/screenshots/` in this repository
-(folder is public; use as Drive-style shareable proof if Google Drive is unavailable from this machine).
+Screenshots (GitHub): https://github.com/Leonid328/telco-churn-mlops-synthetic-06/tree/develop/docs/screenshots
 
 ## Additional assignment — ecommerce CI/CD
 

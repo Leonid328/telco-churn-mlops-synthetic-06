@@ -5,6 +5,19 @@
 XGBoost churn prediction model with a full MLOps CI/CD pipeline.
 Used as the hands-on example throughout Module 6: CI/CD Pipelines.
 
+## Screenshots (Lab 2 Break and Fix)
+
+Separate GitHub folder with CI proof screenshots:
+
+https://github.com/Leonid328/telco-churn-mlops-synthetic-06/tree/develop/docs/screenshots
+
+| File | What it shows |
+|------|----------------|
+| [01-auc-break-ci.png](https://github.com/Leonid328/telco-churn-mlops-synthetic-06/blob/develop/docs/screenshots/01-auc-break-ci.png) | MIN_AUC = 0.99 failed quality gate |
+| [02-import-break-ci.png](https://github.com/Leonid328/telco-churn-mlops-synthetic-06/blob/develop/docs/screenshots/02-import-break-ci.png) | missing import `nonexistent_lib` |
+| [03-schema-break-ci.png](https://github.com/Leonid328/telco-churn-mlops-synthetic-06/blob/develop/docs/screenshots/03-schema-break-ci.png) | tenure as str / schema mismatch |
+| [04-lint-fixed-green.png](https://github.com/Leonid328/telco-churn-mlops-synthetic-06/blob/develop/docs/screenshots/04-lint-fixed-green.png) | quality gate green after fixes |
+
 ---
 
 ## Repository Structure
