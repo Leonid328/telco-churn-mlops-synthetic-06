@@ -31,7 +31,7 @@ on:
 
 env:
   REGISTRY:  ghcr.io
-  IMAGE:     ghcr.io/${{ github.repository }}/churn-api
+  IMAGE:     ghcr.io/leonid328/telco-churn-mlops-synthetic-06/churn-api
   MLFLOW_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
   PYTHON_VERSION: "3.11"
 
